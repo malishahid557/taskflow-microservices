@@ -1,0 +1,104 @@
+version: "3.9"
+
+networks:
+  taskflow-net:
+    driver: bridge
+
+volumes:
+  user-db:
+  project-db:
+  task-db:
+
+services:
+  # ─── User Service ──────────────────────────────────────────────
+  user-service:
+    build: ./services/user-service
+    container_name: taskflow-users
+    ports:
+      - "4001:4001"
+    env_file: ./services/user-service/.env
+    volumes:
+      - user-db:/app/data
+    networks:
+      - taskflow-net
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:4001/health"]
+      interval: 8s
+      timeout: 5s
+      retries: 10
+      start_period: 15s
+
+  # ─── Project Service ───────────────────────────────────────────
+  project-service:
+    build: ./services/project-service
+    container_name: taskflow-projects
+    ports:
+      - "4002:4002"
+    env_file: ./services/project-service/.env
+    volumes:
+      - project-db:/app/data
+    networks:
+      - taskflow-net
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:4002/health"]
+      interval: 8s
+      timeout: 5s
+      retries: 10
+      start_period: 15s
+
+  # ─── Task Service ──────────────────────────────────────────────
+  task-service:
+    build: ./services/task-service
+    container_name: taskflow-tasks
+    ports:
+      - "4003:4003"
+    env_file: ./services/task-service/.env
+    volumes:
+      - task-db:/app/data
+    networks:
+      - taskflow-net
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:4003/health"]
+      interval: 8s
+      timeout: 5s
+      retries: 10
+      start_period: 15s
+
+  # ─── API Gateway ───────────────────────────────────────────────
+  gateway:
+    build: ./gateway
+    container_name: taskflow-gateway
+    ports:
+      - "4000:4000"
+    env_file: ./gateway/.env
+    depends_on:
+      user-service:
+        condition: service_healthy
+      project-service:
+        condition: service_healthy
+      task-service:
+        condition: service_healthy
+    networks:
+      - taskflow-net
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:4000/health"]
+      interval: 8s
+      timeout: 5s
+      retries: 5
+
+  # ─── Frontend ──────────────────────────────────────────────────
+  frontend:
+    build: ./frontend
+    container_name: taskflow-frontend
+    ports:
+      - "3000:80"
+    depends_on:
+      gateway:
+        condition: service_healthy
+    networks:
+      - taskflow-net
+    restart: unless-stopped
