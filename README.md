@@ -237,4 +237,4 @@ DB_PATH=/app/data/users.db
 **SQLite WASM** — Each service uses `@sqlite.org/sqlite-wasm` (pure WebAssembly, no native compilation needed). A thin `SqliteDb.js` wrapper handles in-memory operations and auto-flushes the database to disk every 500ms. Databases are stored in named Docker volumes so data persists across container restarts.
 
 **Frontend** is a React SPA bundled with Vite, served via Nginx. In production (Docker), Nginx also proxies `/api/*` to the gateway container. In dev, Vite's proxy does the same.
-Practice change
+
